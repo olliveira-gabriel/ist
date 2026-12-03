@@ -6,21 +6,64 @@ const path = require('path');
 const PASTA = path.join(__dirname, '..', '..', 'database');
 const ESTRUTURA = ['01_schema.sql', '02_extensoes.sql', '03_indices.sql'];
 const DADOS = ['04_seed_referencia.sql', '05_seed_demo.sql'];
+const SEGURANCA = '06_seguranca.sql';
 
-async function recriar(banco, { comDemo = true } = {}) {
-  await banco.exec('DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;');
-  const arquivos = [...ESTRUTURA, ...(comDemo ? DADOS : DADOS.slice(0, 1))];
-  for (const arq of arquivos) {
-    const sql = fs.readFileSync(path.join(PASTA, arq), 'utf8');
-    try {
-      await banco.exec(sql);
-    } catch (e) {
-      e.message = `[${arq}] ${e.message}`;
-      throw e;
-    }
+const ler = (arq) => fs.readFileSync(path.join(PASTA, arq), 'utf8');
+
+async function executar(banco, arq) {
+  try {
+    await banco.exec(ler(arq));
+  } catch (e) {
+    e.message = `[${arq}] ${e.message}`;
+    throw e;
   }
+}
+
+/** Tabelas criadas pelos scripts de estrutura (só elas são apagadas ao recriar). */
+function tabelasDoSistema() {
+  const sql = ESTRUTURA.map(ler).join('\n');
+  return [...sql.matchAll(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)/gi)].map((m) => m[1]);
+}
+
+/**
+ * Recria o banco do zero. Apaga apenas as tabelas do sistema (e não o esquema public
+ * inteiro), para não afetar outros objetos de um banco compartilhado, como o do Supabase.
+ */
+async function recriar(banco, { comDemo = true } = {}) {
+  await banco.exec(`DROP TABLE IF EXISTS ${tabelasDoSistema().join(', ')} CASCADE;`);
+  const arquivos = [...ESTRUTURA, ...(comDemo ? DADOS : DADOS.slice(0, 1)), SEGURANCA];
+  for (const arq of arquivos) await executar(banco, arq);
   if (comDemo) await prepararDemo(banco);
+  await aplicarSenhaInicial(banco);
   return arquivos;
+}
+
+/** Ajustes idempotentes executados a cada inicialização (credenciais e proteção das tabelas). */
+async function atualizarEsquema(banco) {
+  await executar(banco, SEGURANCA);
+}
+
+/**
+ * Define a senha dos profissionais ativos que ainda não têm senha, a partir de SENHA_INICIAL.
+ * Cada um recebe um hash próprio (sal diferente). Quem já tem senha não é alterado.
+ */
+async function aplicarSenhaInicial(banco, senha = process.env.SENHA_INICIAL) {
+  if (!senha) return 0;
+  if (String(senha).length < 8) {
+    console.warn('SENHA_INICIAL ignorada: use pelo menos 8 caracteres.');
+    return 0;
+  }
+  const { gerarHashSenha } = require('../services/autenticacao');
+  const sem = await banco.query("SELECT id_profissional FROM profissional WHERE ativo AND email IS NOT NULL AND email <> '' AND senha_hash IS NULL");
+  for (const { id_profissional: id } of sem.rows) {
+    await banco.query('UPDATE profissional SET senha_hash = $1 WHERE id_profissional = $2', [await gerarHashSenha(senha), id]);
+  }
+  return sem.rows.length;
+}
+
+async function contarComSenha(banco) {
+  const r = await banco.query('SELECT count(*)::int AS n FROM profissional WHERE ativo AND senha_hash IS NOT NULL');
+  return r.rows[0].n;
 }
 
 /**
@@ -54,4 +97,4 @@ async function esquemaExiste(banco) {
   return r.rows[0].existe;
 }
 
-module.exports = { recriar, esquemaExiste };
+module.exports = { recriar, esquemaExiste, atualizarEsquema, aplicarSenhaInicial, contarComSenha };

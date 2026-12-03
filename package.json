@@ -13,7 +13,8 @@
     "test:integration": "node --test --test-concurrency=1 \"tests/integration/**/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/**/*.test.js\"",
     "db:seed-demo": "node scripts/gerar-seed-demo.js",
-    "docs:dicionario": "node scripts/gerar-dicionario.js"
+    "docs:dicionario": "node scripts/gerar-dicionario.js",
+    "senha": "node scripts/definir-senha.js"
   },
   "engines": {
     "node": ">=20"

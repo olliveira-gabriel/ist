@@ -1,7 +1,7 @@
 # Dicionário de dados (banco implementado)
 
 Gerado por `scripts/gerar-dicionario.js` a partir do `information_schema` do banco criado pelos scripts `database/01–03`. 
-Coluna **Origem**: "Lógico" = consta no modelo lógico (Modelos/modelo.logico.brm3); "E1…E7" = extensão justificada em [decisoes-do-modelo.md](decisoes-do-modelo.md). 
+Coluna **Origem**: "Lógico" = consta no modelo lógico (Modelos/modelo.logico.brm3); "E1…E8" = extensão justificada em [decisoes-do-modelo.md](decisoes-do-modelo.md). 
 Tipos não visíveis no diagrama seguem o Dicionário de Dados da equipe. Restrições CHECK estão em `database/01_schema.sql` e `02_extensoes.sql`. 
 `*` = chave composta (várias colunas). Regra de exclusão omitida = NO ACTION (impede excluir registro referenciado).
 
@@ -151,6 +151,7 @@ Profissionais e perfil de acesso.
 | email | VARCHAR(150) | sim |  |  | E-mail. | Lógico |
 | perfil_acesso | VARCHAR(50) | não |  |  | ATENDIMENTO, RECEPCAO, ANALISTA, RESPONSAVEL_TECNICO, GESTOR_QUALIDADE. | Lógico |
 | ativo | BOOLEAN | não |  |  | Profissional ativo. | Lógico |
+| senha_hash | VARCHAR(255) | sim |  |  | Hash scrypt da senha de acesso (com sal). A senha nunca é gravada. | E8 |
 
 ## RESULTADO_ENSAIO
 

@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IST Ambiental — Conformidade de Águas e Efluentes</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-  <div class="layout">
+  <div id="tela-login" hidden></div>
+  <div class="layout" id="layout" hidden>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
     <aside class="lateral" id="menu-lateral">
       <div class="marca">
         <span class="marca-sigla">IST</span>
@@ -39,15 +40,20 @@
       <header class="topo">
         <button class="botao-menu" id="botao-menu" aria-label="Abrir menu" aria-expanded="false">☰</button>
         <div class="topo-titulo" id="titulo-pagina">Painel</div>
-        <label class="sessao">
-          <span>Profissional</span>
-          <select id="sessao-profissional" aria-label="Profissional em uso"></select>
-        </label>
+        <div class="sessao" aria-label="Usuário conectado">
+          <span class="sessao-avatar" id="sessao-iniciais" aria-hidden="true"></span>
+          <span class="sessao-dados">
+            <strong id="sessao-nome"></strong>
+            <small id="sessao-perfil"></small>
+          </span>
+          <button class="btn btn-pequeno" id="botao-senha" type="button">Alterar senha</button>
+          <button class="btn btn-pequeno" id="botao-sair" type="button">Sair</button>
+        </div>
       </header>
       <main id="conteudo" tabindex="-1"></main>
     </div>
   </div>
   <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -1,17 +1,32 @@
-# Publicação no Render (https://render.com) — plano gratuito.
-# O banco é o PostgreSQL embutido (PGlite): é criado e carregado no build
-# e volta ao estado de demonstração a cada novo deploy ou reinício do serviço.
+# API no Render (https://render.com), plano gratuito.
+# Banco: PostgreSQL do Supabase (DATABASE_URL). Front: GitHub Pages (.github/workflows/pages.yml).
+# Na primeira inicialização com o banco vazio, o servidor cria as tabelas e carrega os dados.
 services:
   - type: web
-    name: ist-ambiental
+    name: ist-ambiental-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run db:reset
+    buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /api/saude
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: PGLITE_DIR
-        value: ./data/pgdata
+      - key: NODE_ENV
+        value: production
+      # Supabase → Connect → "Session pooler" (porta 5432). Informar ao criar o serviço.
+      - key: DATABASE_URL
+        sync: false
+      # Senha que os profissionais de demonstração recebem no primeiro acesso (mín. 8 caracteres).
+      - key: SENHA_INICIAL
+        sync: false
+      # Segredo que assina as sessões de login (gerado automaticamente pelo Render).
+      - key: SESSION_SECRET
+        generateValue: true
+      # Endereço do front no GitHub Pages (pode ter mais de um, separados por vírgula).
+      - key: CORS_ORIGINS
+        value: https://olliveira-gabriel.github.io
+      # O Render fica atrás de um proxy: usa o IP real no limite de tentativas de login.
+      - key: TRUST_PROXY
+        value: "1"

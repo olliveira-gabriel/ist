@@ -2,6 +2,7 @@
 const { z } = require('zod');
 const { ErroNegocio } = require('../middleware/erros');
 const { query } = require('../db');
+const { lerToken, impressaoSenha } = require('../services/autenticacao');
 
 /** Converte "" e undefined em null antes de validar (campos opcionais de formulário). */
 const opc = (schema) => z.preprocess((v) => (v === '' || v === undefined ? null : v), schema.nullable());
@@ -40,19 +41,33 @@ function sqlUpdate(tabela, dados, pk, id) {
   return { sql: `UPDATE ${tabela} SET ${sets.join(', ')} WHERE ${pk} = $${cols.length + 1} RETURNING ${pk}`, params: [...cols.map((c) => dados[c]), id] };
 }
 
-/** Perfil do usuário (autenticação simulada: cabeçalho X-Profissional-Id). */
+/**
+ * Identifica o profissional pelo token de sessão (cabeçalho "Authorization: Bearer <token>").
+ * O token só vale se o profissional continuar ativo e a senha não tiver mudado.
+ */
 async function identificar(req, _res, next) {
-  const id = Number(req.get('x-profissional-id'));
   req.profissional = null;
-  if (Number.isInteger(id) && id > 0) {
-    const r = await query('SELECT id_profissional, nome, perfil_acesso FROM profissional WHERE id_profissional = $1 AND ativo', [id]);
-    req.profissional = r.rows[0] || null;
+  const m = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') || '');
+  const dados = m ? lerToken(m[1]) : null;
+  if (dados) {
+    const r = await query(
+      'SELECT id_profissional, nome, email, funcao, perfil_acesso, senha_hash FROM profissional WHERE id_profissional = $1 AND ativo',
+      [dados.sub]);
+    const p = r.rows[0];
+    if (p && p.senha_hash && impressaoSenha(p.senha_hash) === dados.sv) {
+      delete p.senha_hash;
+      req.profissional = p;
+    }
   }
+  next();
+}
+function exigirLogin(req, _res, next) {
+  if (!req.profissional) return next(new ErroNegocio(401, 'Sessão expirada ou inválida. Entre novamente.'));
   next();
 }
 function exigirPerfil(...perfis) {
   return (req, _res, next) => {
-    if (!req.profissional) return next(new ErroNegocio(401, 'Identifique-se: selecione o profissional no topo da tela.'));
+    if (!req.profissional) return next(new ErroNegocio(401, 'Sessão expirada ou inválida. Entre novamente.'));
     if (!perfis.includes(req.profissional.perfil_acesso)) {
       return next(new ErroNegocio(403, `Ação permitida apenas para: ${perfis.join(', ').replace(/_/g, ' ').toLowerCase()}.`));
     }
@@ -60,4 +75,4 @@ function exigirPerfil(...perfis) {
   };
 }
 
-module.exports = { z, opc, obrig, texto, textoOpc, inteiro, decimal, data, dataHora, booleano, idParam, buscarOu404, sqlInsert, sqlUpdate, identificar, exigirPerfil };
+module.exports = { z, opc, obrig, texto, textoOpc, inteiro, decimal, data, dataHora, booleano, idParam, buscarOu404, sqlInsert, sqlUpdate, identificar, exigirLogin, exigirPerfil };

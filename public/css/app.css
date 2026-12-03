@@ -25,6 +25,7 @@
   background: var(--pagina);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 h1, h2, h3 { margin: 0; line-height: 1.25; }
 h1 { font-size: 1.45rem; }
@@ -51,9 +52,12 @@ a { color: var(--acento); }
 .aviso-demo { margin-top: auto; font-size: .74rem; color: #8197a6; padding: 12px 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
 .principal { min-width: 0; display: flex; flex-direction: column; }
 .topo { display: flex; align-items: center; gap: 12px; background: var(--superficie); border-bottom: 1px solid var(--linha); padding: 10px 24px; position: sticky; top: 0; z-index: 5; }
-.topo-titulo { font-weight: 600; flex: 1; }
+.topo-titulo { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sessao { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--tinta-2); }
-.sessao select { min-width: 250px; }
+.sessao-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--acento-claro); color: var(--acento); font-weight: 700; font-size: .78rem; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.sessao-dados { display: flex; flex-direction: column; line-height: 1.2; margin-right: 6px; }
+.sessao-dados strong { font-size: .88rem; color: var(--tinta); font-weight: 600; }
+.sessao-dados small { font-size: .76rem; color: var(--tinta-3); }
 .botao-menu { display: none; }
 main { padding: 22px 24px 48px; max-width: 1400px; width: 100%; outline: none; }
 
@@ -178,8 +182,41 @@ details.justificativa summary { cursor: pointer; color: var(--tinta-3); font-siz
   .botao-menu { display: inline-block; background: none; border: 1px solid var(--linha); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
   main { padding: 16px 12px 40px; }
   .topo { padding: 8px 12px; }
-  .sessao span { display: none; }
-  .sessao select { min-width: 0; max-width: 46vw; }
+  .sessao-avatar, .sessao-dados { display: none; }
+  .sessao { gap: 6px; }
   .selecao-leg { grid-template-columns: 24px 1fr; }
   .selecao-leg .campo:nth-of-type(2) { grid-column: 2; }
+}
+
+/* ----------------------------- Login ----------------------------- */
+.login { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; min-height: 100vh; background: var(--pagina); }
+.login-painel { background: var(--lateral); color: var(--lateral-tinta); padding: 28px 32px; display: flex; flex-direction: column; gap: 32px; }
+.login-painel .marca { padding: 0; }
+.login-chamada { margin: auto 0; }
+.login-titulo-painel { color: #fff; font-size: 1.55rem; font-weight: 650; line-height: 1.25; margin: 0 0 20px; }
+.login-chamada ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.login-chamada li { padding-left: 26px; position: relative; line-height: 1.45; }
+.login-chamada li::before { content: "✓"; position: absolute; left: 0; top: 0; color: #6fcf97; font-weight: 700; }
+.login-painel .aviso-demo { margin-top: 0; }
+main.login-area { display: flex; align-items: center; justify-content: center; padding: 32px 16px; max-width: none; }
+.login-cartao { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; }
+.login-cartao h1 { font-size: 1.75rem; }
+.login-sub { margin: -6px 0 4px; color: var(--tinta-2); }
+.login-cartao input { padding: 10px 12px; font-size: 1rem; }
+.login-senha { position: relative; display: flex; }
+.login-senha input { padding-right: 84px; }
+.login-mostrar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--acento); font-weight: 600; font-size: .85rem; cursor: pointer; padding: 6px 8px; border-radius: 4px; }
+.login-mostrar:hover { background: var(--acento-claro); }
+.login-botao { justify-content: center; padding: 11px 14px; font-size: 1rem; margin-top: 4px; }
+.login-status { margin: 0; font-size: .86rem; color: var(--tinta-2); }
+.login-status:empty, .login-erros:empty { display: none; }
+.login-erros .alerta-erro { margin: 0; }
+.login-aviso { background: var(--atencao-fundo); border: 1px solid #f0dca8; color: var(--atencao); border-radius: 6px; padding: 10px 12px; }
+.login-ajuda { margin: 6px 0 0; font-size: .84rem; color: var(--tinta-3); border-top: 1px solid var(--linha); padding-top: 14px; }
+.login-marca-mobile { display: none; }
+@media (max-width: 820px) {
+  .login { grid-template-columns: 1fr; }
+  .login-painel { display: none; }
+  .login-marca-mobile { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+  main.login-area { align-items: flex-start; padding-top: 40px; }
 }

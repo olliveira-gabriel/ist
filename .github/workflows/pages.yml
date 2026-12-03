@@ -1,0 +1,47 @@
+# Publica o front (pasta public/) no GitHub Pages.
+# A URL da API vem da variável do repositório API_URL
+# (Settings → Secrets and variables → Actions → Variables).
+name: Publicar front no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apontar o front para a API
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::error::Defina a variável API_URL do repositório (ex.: https://ist-ambiental-api.onrender.com)."
+            exit 1
+          fi
+          printf "export const API_URL = '%s';\n" "${API_URL%/}" > public/js/config.js
+          cat public/js/config.js
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

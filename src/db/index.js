@@ -37,10 +37,31 @@ async function criarPglite(dir) {
   };
 }
 
+/**
+ * Configuração de conexão com PostgreSQL. Servidores remotos (ex.: Supabase) usam SSL.
+ * O "sslmode" da URL é removido porque, no driver pg, ele exige validar a cadeia de
+ * certificados do servidor, o que falha com o certificado próprio do Supabase.
+ * DATABASE_SSL=false desliga o SSL (ex.: PostgreSQL local em outra máquina sem SSL).
+ */
+function configPg(url) {
+  const u = new URL(url);
+  u.searchParams.delete('sslmode');
+  const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(u.hostname);
+  const usarSsl = process.env.DATABASE_SSL ? process.env.DATABASE_SSL !== 'false' : !local;
+  return {
+    connectionString: u.toString(),
+    ssl: usarSsl ? { rejectUnauthorized: false } : false,
+    max: Number(process.env.DB_POOL_MAX) || 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 15000,
+  };
+}
+
 function criarPg(url) {
   const pg = require('pg');
   for (const [oid, fn] of Object.entries(parsers)) pg.types.setTypeParser(Number(oid), fn);
-  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const pool = new pg.Pool(configPg(url));
+  pool.on('error', (e) => console.error('Erro na conexão com o banco:', e.message));
   return {
     tipo: 'postgresql',
     query: (sql, params = []) => pool.query(sql, params),
@@ -80,6 +101,7 @@ async function desconectar() {
 }
 
 module.exports = {
+  configPg,
   conectar,
   desconectar,
   db,

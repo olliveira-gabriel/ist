@@ -41,7 +41,7 @@ const TABELAS = {
   celula_realizacao: ['Células/setores que executam ensaios.', { id_celula: 'Identificador.', sigla: 'Sigla (FQ, ION, ME, MIC, TOX, AM). Única.', descricao: 'Descrição.', ativo: 'Célula ativa.' }],
   profissional: ['Profissionais e perfil de acesso.', {
     id_profissional: 'Identificador.', nome: 'Nome.', matricula: 'Matrícula. Única.', registro_profissional: 'Registro em conselho.', funcao: 'Função.',
-    email: 'E-mail.', perfil_acesso: 'ATENDIMENTO, RECEPCAO, ANALISTA, RESPONSAVEL_TECNICO, GESTOR_QUALIDADE.', ativo: 'Profissional ativo.' }],
+    email: 'E-mail.', perfil_acesso: 'ATENDIMENTO, RECEPCAO, ANALISTA, RESPONSAVEL_TECNICO, GESTOR_QUALIDADE.', ativo: 'Profissional ativo.', senha_hash: 'E8 — Hash scrypt da senha de acesso (com sal). A senha nunca é gravada.' }],
   resultado_ensaio: ['Resultado de um ensaio em uma amostra.', {
     id_resultado: 'Identificador.', resultado_original: 'Texto como registrado (ex.: "7,91", "<5,00", "Ausente").',
     operador_resultado: 'Operador interpretado: =, <, >, <=, >= ("<" = abaixo do LQ); nulo para resultado qualitativo.',
@@ -110,7 +110,7 @@ const ORIGEM_TABELA = { avaliacao_conformidade: 'Extensão E6', alerta_desvio: '
   };
   const L = ['# Dicionário de dados (banco implementado)', '',
     'Gerado por `scripts/gerar-dicionario.js` a partir do `information_schema` do banco criado pelos scripts `database/01–03`. ',
-    'Coluna **Origem**: "Lógico" = consta no modelo lógico (Modelos/modelo.logico.brm3); "E1…E7" = extensão justificada em [decisoes-do-modelo.md](decisoes-do-modelo.md). ',
+    'Coluna **Origem**: "Lógico" = consta no modelo lógico (Modelos/modelo.logico.brm3); "E1…E8" = extensão justificada em [decisoes-do-modelo.md](decisoes-do-modelo.md). ',
     'Tipos não visíveis no diagrama seguem o Dicionário de Dados da equipe. Restrições CHECK estão em `database/01_schema.sql` e `02_extensoes.sql`. ',
     '`*` = chave composta (várias colunas). Regra de exclusão omitida = NO ACTION (impede excluir registro referenciado).', ''];
   for (const [tabela, [desc, campos]] of Object.entries(TABELAS)) {

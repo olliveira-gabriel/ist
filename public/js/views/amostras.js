@@ -138,7 +138,7 @@ async function detalhe(el, id) {
             } }, 'Excluir')]
             : h('button', { class: 'btn btn-pequeno', onclick: () => validar(r, 'LANCADO') }, 'Reabrir')) },
       ], a.resultados, { vazio: 'Nenhum resultado lançado para esta amostra.' }),
-      h('p', { class: 'muted pequeno' }, 'A validação exige o perfil Analista ou Responsável técnico (selecione no topo da tela).')),
+      h('p', { class: 'muted pequeno' }, 'A validação exige o perfil Analista ou Responsável técnico.')),
     a.relatorios.length ? h('section', { class: 'cartao' }, h('h2', {}, 'Relatórios'),
       tabela([
         { titulo: 'Número', render: (r) => h('a', { href: `#/relatorios/${r.id_relatorio}` }, r.numero_relatorio) },

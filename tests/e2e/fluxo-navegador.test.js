@@ -8,7 +8,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const { iniciarServidor } = require('../helpers');
+const { iniciarServidor, SENHA_TESTE } = require('../helpers');
 const { query } = require('../../src/db');
 
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
@@ -36,6 +36,32 @@ const ir = async (rota) => {
   await pagina.waitForSelector('main#conteudo > :not(.carregando)');
   await pagina.waitForTimeout(400);
 };
+
+test('tela de login: recusa senha errada, entra, mantém a sessão e sai', { skip: !temNavegador && 'navegador não encontrado' }, async () => {
+  await pagina.goto(`${srv.url}/#/conferencia/10`);
+  await pagina.waitForSelector('#login-email');
+  assert.equal(await pagina.isVisible('#layout'), false, 'o sistema não pode aparecer antes do login');
+  await pagina.click('button:has-text("Entrar")');
+  assert.match(await pagina.textContent('.login-erros'), /Informe o e-mail e a senha/);
+  await pagina.fill('#login-email', 'd005@exemplo.demo');
+  await pagina.fill('#login-senha', 'senha-errada');
+  await pagina.click('button:has-text("Entrar")');
+  await pagina.waitForSelector('.login-erros .alerta-erro:has-text("incorretos")');
+  await pagina.fill('#login-senha', SENHA_TESTE);
+  await pagina.click('button:has-text("Entrar")');
+  await pagina.waitForSelector('h1:has-text("Conferência — amostra 26010")');
+  assert.equal(await pagina.textContent('#sessao-nome'), 'Ricardo Demo Alves');
+  await pagina.reload();
+  await pagina.waitForSelector('h1:has-text("Conferência — amostra 26010")');
+  await pagina.click('#botao-sair');
+  await pagina.waitForSelector('#login-email');
+  assert.equal(await pagina.isVisible('#layout'), false);
+  // entra de novo como responsável técnico para os demais testes
+  await pagina.fill('#login-email', 'd005@exemplo.demo');
+  await pagina.fill('#login-senha', SENHA_TESTE);
+  await pagina.click('button:has-text("Entrar")');
+  await pagina.waitForSelector('#layout:not([hidden])');
+});
 
 test('todas as telas abrem sem erro', { skip: !temNavegador && 'navegador não encontrado' }, async () => {
   const rotas = ['/', '/clientes', '/clientes/1', '/pontos', '/propostas', '/propostas/1', '/propostas/nova', '/amostras', '/amostras/1',
@@ -68,9 +94,7 @@ test('cadastro de cliente pela interface valida campos e grava no banco', { skip
 });
 
 test('fluxo de conferência: avaliar, gerar parecer, aprovar e emitir relatório', { skip: !temNavegador && 'navegador não encontrado' }, async () => {
-  const rt = (await query("SELECT id_profissional FROM profissional WHERE perfil_acesso = 'RESPONSAVEL_TECNICO'")).rows[0].id_profissional;
   await ir('/conferencia/10');
-  await pagina.selectOption('#sessao-profissional', String(rt));
   await pagina.waitForSelector('text=Salvar seleção e avaliar');
   await pagina.click('text=Salvar seleção e avaliar');
   await pagina.waitForSelector('table.conferencia');

@@ -107,7 +107,7 @@ A lista completa da equipe (planilha `Requisitos_IST_Ambiental`) não foi fornec
 
 | Código | Categoria | Requisito | Critério de aceitação / evidência | Situação |
 |---|---|---|---|---|
-| RNF001 | Segurança / acesso | Ações sensíveis restritas por perfil: validar resultado (analista/RT), manter critérios (gestor/RT), aprovar/devolver relatório (RT). | 401 sem identificação e 403 com perfil errado (testes). **A sessão é simulada** (seleção do profissional): o modelo não tem credenciais. Produção: login com senha (hash) ou SSO institucional. | ◐ |
+| RNF001 | Segurança / acesso | Ações sensíveis restritas por perfil: validar resultado (analista/RT), manter critérios (gestor/RT), aprovar/devolver relatório (RT). | 401 sem login e 403 com perfil errado (testes). **Tela de login** com e-mail e senha (hash scrypt), sessão com token assinado e limite de tentativas. Testes de login, troca de senha e bloqueio. SSO institucional fica para produção. | ✅ |
 | RNF002 | Segurança / entrada | Validação de todos os dados no servidor (zod); consultas SQL **parametrizadas**; textos exibidos via `textContent` (sem `innerHTML` com dados); cabeçalhos CSP, nosniff e X-Frame-Options; limite de 1 MB no corpo. | Testes de validação; CSP sem scripts inline. | ✅ |
 | RNF003 | Integridade | PK, FK, UNIQUE, CHECK e NOT NULL no banco; operações compostas em **transação** (proposta+itens, avaliação, aprovação). | Testes de FK, CHECK e UNIQUE no banco. | ✅ |
 | RNF004 | Rastreabilidade (ISO/IEC 17025) | Cada classificação liga-se ao critério e guarda o retrato do limite usado; relatório liberado fica imutável. | Testes RF026 e RF017. | ✅ |

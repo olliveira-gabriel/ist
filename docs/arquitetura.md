@@ -4,16 +4,17 @@
 
 ```
 Navegador (SPA sem build: HTML + CSS + ES modules)
-   │  fetch JSON  (cabeçalho X-Profissional-Id = sessão simulada)
+   │  fetch JSON  (cabeçalho Authorization: Bearer <token> obtido no login)
    ▼
 Node.js + Express 5  ── src/app.js
-   ├─ routes/        validação (zod), perfis, HTTP  ── cadastros, propostas, amostras, legislacoes, relatorios, historico
+   ├─ routes/        validação (zod), perfis, HTTP  ── autenticacao, cadastros, propostas, amostras, legislacoes, relatorios, historico
    ├─ services/      regras de negócio
    │    ├─ regras-avaliacao.js   motor de comparação (funções puras, sem banco)
    │    ├─ avaliacao.js          busca o critério aplicável, avalia e grava (transação)
    │    ├─ parecer.js            texto sugerido do parecer
    │    ├─ estatistica.js        Mann-Kendall, Sen, média/desvio (puras)
-   │    └─ historico.js          série por ponto/ensaio, análise e alertas
+   │    ├─ historico.js          série por ponto/ensaio, análise e alertas
+   │    └─ autenticacao.js       hash scrypt da senha, token de sessão (HMAC) e limite de tentativas
    ├─ middleware/erros.js        traduz erros do PostgreSQL (FK, UNIQUE, CHECK) em mensagens
    └─ db/                        conexão (pg ou PGlite) e criação do esquema
    ▼
@@ -23,7 +24,29 @@ PostgreSQL  (PGlite embutido por padrão · PostgreSQL 16+ com DATABASE_URL)
    database/03_indices.sql     índices
    database/04_seed_referencia.sql  legislações, ensaios e 661 critérios (gerado das listas)
    database/05_seed_demo.sql   dados fictícios de demonstração (gerado)
+   database/06_seguranca.sql   credenciais (E8) e Row Level Security (idempotente)
 ```
+
+## Login e sessão
+
+1. A tela de login envia e-mail e senha para `POST /api/auth/login`. O servidor confere o hash scrypt (`profissional.senha_hash`) e devolve um token assinado com HMAC-SHA256 (`SESSION_SECRET`), válido por 12 horas.
+2. O front guarda o token e o envia em toda requisição (`Authorization: Bearer`). Sem token válido, a API responde 401 e o front volta para a tela de login.
+3. O token contém uma impressão da senha atual. Trocar a senha (`PUT /api/auth/senha`) ou desativar o profissional invalida as sessões abertas.
+4. Rotas públicas: `/api/saude` e `/api/auth/login`. As demais exigem login, e as ações sensíveis também exigem o perfil (RNF001).
+
+## Publicação
+
+| Parte | Onde |
+|---|---|
+| Banco | Supabase (PostgreSQL), via `DATABASE_URL` (Session pooler, SSL) |
+| API | Render (`render.yaml`) |
+| Front | GitHub Pages (`.github/workflows/pages.yml`) |
+
+No GitHub Pages, o front fala com a API em outro domínio. Por isso:
+- o workflow grava a URL da API em `public/js/config.js`;
+- a API libera esse domínio em `CORS_ORIGINS`.
+
+Localmente, o próprio Express entrega o front e a API no mesmo endereço.
 
 ## Por que esta stack
 

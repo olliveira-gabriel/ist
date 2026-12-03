@@ -1,6 +1,7 @@
-// Roteador da SPA (navegação por hash) e sessão simulada.
-import { api, profissionalAtual, definirProfissional } from './api.js';
-import { h, limpar, caixaErro, carregando, rotulo } from './ui.js';
+// Roteador da SPA (navegação por hash) e sessão do usuário (login).
+import { api, lerSessao, gravarSessao } from './api.js';
+import { limpar, caixaErro, carregando, rotulo, modal, formulario, toast } from './ui.js';
+import { renderLogin } from './views/login.js';
 import * as painel from './views/painel.js';
 import * as clientes from './views/clientes.js';
 import * as pontos from './views/pontos.js';
@@ -34,9 +35,12 @@ const ROTAS = [
 ];
 
 const conteudo = document.getElementById('conteudo');
-export const sessao = { profissional: null, profissionais: [] };
+const layout = document.getElementById('layout');
+const telaLogin = document.getElementById('tela-login');
+export const sessao = { profissional: null };
 
 async function navegar() {
+  if (!sessao.profissional) return;
   const [caminho, busca = ''] = (location.hash.slice(1) || '/').split('?');
   const params = Object.fromEntries(new URLSearchParams(busca));
   const rota = ROTAS.find(([re]) => re.test(caminho));
@@ -66,24 +70,82 @@ export async function atualizarContadorAlertas() {
   } catch { /* contador é opcional */ }
 }
 
-async function iniciarSessao() {
-  const sel = document.getElementById('sessao-profissional');
-  try {
-    sessao.profissionais = await api.get('/profissionais');
-  } catch (e) {
-    limpar(conteudo, caixaErro(e));
-    return;
-  }
-  const atual = profissionalAtual();
-  sel.replaceChildren(h('option', { value: '' }, '— selecione —'),
-    ...sessao.profissionais.filter((p) => p.ativo).map((p) => h('option', { value: p.id_profissional }, `${p.nome} (${rotulo(p.perfil_acesso).toLowerCase()})`)));
-  sel.value = atual ? String(atual) : '';
-  sessao.profissional = sessao.profissionais.find((p) => p.id_profissional === atual) || null;
-  sel.addEventListener('change', () => {
-    definirProfissional(Number(sel.value) || null);
-    sessao.profissional = sessao.profissionais.find((p) => p.id_profissional === Number(sel.value)) || null;
-    navegar();
+// ----------------------------- Sessão -----------------------------
+const iniciais = (nome) => nome.split(/\s+/).filter((p) => p && p !== 'Demo').slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+
+function entrarNoApp(profissional) {
+  sessao.profissional = profissional;
+  document.getElementById('sessao-iniciais').textContent = iniciais(profissional.nome);
+  document.getElementById('sessao-nome').textContent = profissional.nome;
+  document.getElementById('sessao-perfil').textContent = rotulo(profissional.perfil_acesso);
+  telaLogin.hidden = true;
+  telaLogin.replaceChildren();
+  layout.hidden = false;
+  navegar();
+  atualizarContadorAlertas();
+}
+
+function mostrarLogin(aviso) {
+  sessao.profissional = null;
+  layout.hidden = true;
+  limpar(conteudo);
+  telaLogin.hidden = false;
+  document.title = 'Entrar — IST Ambiental';
+  renderLogin(telaLogin, {
+    aviso,
+    aoEntrar: (r) => {
+      gravarSessao(r);
+      entrarNoApp(r.profissional);
+    },
   });
+}
+
+function sair() {
+  gravarSessao(null);
+  mostrarLogin();
+}
+
+function alterarSenha() {
+  let m;
+  const f = formulario([
+    { nome: 'senha_atual', rotulo: 'Senha atual', tipo: 'password', obrigatorio: true, largo: true },
+    { nome: 'nova_senha', rotulo: 'Nova senha', tipo: 'password', obrigatorio: true, largo: true, ajuda: 'Pelo menos 8 caracteres.' },
+    { nome: 'confirmacao', rotulo: 'Repita a nova senha', tipo: 'password', obrigatorio: true, largo: true },
+  ], {}, {
+    textoBotao: 'Alterar senha',
+    aoCancelar: () => m.fechar(),
+    aoEnviar: async (v, form) => {
+      if (v.nova_senha !== v.confirmacao) {
+        form.mostrarErro({ message: 'A confirmação não confere com a nova senha.', detalhes: [{ campo: 'confirmacao', mensagem: 'Digite a mesma senha nos dois campos.' }] });
+        return;
+      }
+      const r = await api.put('/auth/senha', { senha_atual: v.senha_atual, nova_senha: v.nova_senha });
+      gravarSessao(r);
+      m.fechar();
+      toast('Senha alterada.');
+    },
+  });
+  f.entradas.senha_atual.autocomplete = 'current-password';
+  f.entradas.nova_senha.autocomplete = 'new-password';
+  f.entradas.confirmacao.autocomplete = 'new-password';
+  m = modal('Alterar senha', f.el);
+  f.entradas.senha_atual.focus();
+}
+
+async function iniciar() {
+  if (lerSessao()) {
+    try {
+      const r = await api.get('/sessao');
+      entrarNoApp(r.profissional);
+      return;
+    } catch (e) {
+      if (e.status !== 401) {
+        mostrarLogin(e.status === 0 ? 'Não foi possível falar com o servidor. Tente entrar de novo em instantes.' : undefined);
+        return;
+      }
+    }
+  }
+  mostrarLogin();
 }
 
 document.getElementById('botao-menu').addEventListener('click', (e) => {
@@ -91,9 +153,12 @@ document.getElementById('botao-menu').addEventListener('click', (e) => {
   lat.classList.toggle('aberto');
   e.currentTarget.setAttribute('aria-expanded', String(lat.classList.contains('aberto')));
 });
+document.getElementById('botao-sair').addEventListener('click', sair);
+document.getElementById('botao-senha').addEventListener('click', alterarSenha);
 
 window.addEventListener('hashchange', navegar);
 window.addEventListener('alertas-mudaram', atualizarContadorAlertas);
-await iniciarSessao();
-await navegar();
-atualizarContadorAlertas();
+window.addEventListener('sessao-expirada', () => {
+  if (sessao.profissional) mostrarLogin('Sua sessão expirou. Entre novamente para continuar.');
+});
+await iniciar();

@@ -8,7 +8,7 @@
 'use strict';
 require('dotenv').config({ quiet: true });
 const { conectar, desconectar, query } = require('../src/db');
-const { recriar } = require('../src/db/migrar');
+const { recriar, contarComSenha } = require('../src/db/migrar');
 
 (async () => {
   const banco = await conectar();
@@ -21,6 +21,10 @@ const { recriar } = require('../src/db/migrar');
     const r = await query(`SELECT count(*)::int AS n FROM ${t}`);
     console.log(`  ${t.padEnd(22)} ${r.rows[0].n}`);
   }
+  const comSenha = await contarComSenha(banco);
+  console.log(comSenha
+    ? `Login liberado para ${comSenha} profissional(is) (senha de SENHA_INICIAL).`
+    : 'Nenhum profissional tem senha: defina SENHA_INICIAL e rode de novo, ou use npm run senha -- <email> <senha>.');
   await desconectar();
 })().catch(async (e) => {
   console.error('Falha ao recriar o banco:', e.message);
