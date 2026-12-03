@@ -1,0 +1,82 @@
+                                                Ensaios da Legislação
+Legislação:   Portaria SES nº1468/2022         Matriz:   Água - BNU    Origem Amostra:        Água Superﬁcial (Água doce)
+                                                                           Valor Min           Valor máx
+  Ensaio               Descrição                 Classe Legislação                                                Un Medida
+                                                                           permitido           permitido
+    397                Heptacloro                    Sem Classe             0.000000            0.000000              µg/L
+    400                  Endrin                      Sem Classe             0.000000            0.070000              µg/L
+    412                Metoxicloro                   Sem Classe             0.000000           20.000000              µg/L
+    431                 Propanil                     Sem Classe             0.000000          700.000000              µg/L
+    433              Pendimetalina                   Sem Classe             0.000000           15.000000              µg/L
+    436                 Terbufos                     Sem Classe             0.000000            0.160000              µg/L
+    439               Paration-Metil                 Sem Classe             0.000000            0.070000              µg/L
+    836                  Carbaril                    Sem Classe             0.000000           18.000000              µg/L
+    842                 Metomil                      Sem Classe             0.000000           20.000000              µg/L
+    856                Bentazona                     Sem Classe             0.000000          500.000000              µg/L
+    877             Glifosato+AMPA                   Sem Classe             0.000000           30.000000              µg/L
+   4133              Piraclostrobina                 Sem Classe             0.000000           10.000000              µg/L
+   4134               Epoxiconazol                   Sem Classe             0.000000            6.000000              µg/L
+   4135               Propiconazol                   Sem Classe             0.000000          100.000000              µg/L
+   4270               Imidacloprido                  Sem Classe             0.000000           17.000000              ug/L
+   4272                 Bifentrina                   Sem Classe             0.000000          120.000000              µg/L
+   4276                 Iprodiona                    Sem Classe             0.000000          100.000000              ug/L
+   6486               Carbendazim                    Sem Classe             0.000000           19.500000              µg/L
+   6487                 Benomil                      Sem Classe             0.000000           15.000000              µg/L
+   10271            Permetrina Total                 Sem Classe             0.000000           15.000000              µg/L
+   15141              Abamectina                     Sem Classe             0.000000            0.300000              µg/L
+   15144                Captana                      Sem Classe             0.000000           30.000000              µg/L
+   15145               Carboxina                     Sem Classe             0.000000          300.000000              µg/L
+   15146          Carfentrazona-Etílica              Sem Classe             0.000000          100.000000              µg/L
+   15147               Cianamida                     Sem Classe             0.000000           12.000000              µg/L
+   15148              Cipermetrina                   Sem Classe             0.000000            3.000000              µg/L
+   15149                Cletodim                     Sem Classe             0.000000           60.000000              µg/L
+   15150           Clorimurom-Etílico                Sem Classe             0.000000          120.000000              µg/L
+   15151            Cresoxim-Metílico                Sem Classe             0.000000          2400.000000             µg/L
+   15152              Deltametrina                   Sem Classe             0.000000            3.000000              µg/L
+   15153                Dicamba                      Sem Classe             0.000000          120.000000              µg/L
+   15154             Diﬂubenzurom                    Sem Classe             0.000000            6.000000              µg/L
+   15155                 Diquate                     Sem Classe             0.000000           20.000000              µg/L
+   15156                Ditianona                    Sem Classe             0.000000           60.000000              µg/L
+   15157      Endosulfam (alfa, beta e sais)         Sem Classe             0.000000            5.400000              µg/L
+   15158             Etoxissulfurom                  Sem Classe             0.000000          240.000000              µg/L
+   15159              Fenitrotiona                   Sem Classe             0.000000           30.000000              ug/L
+   15160          Fenoxaprope-Petílico               Sem Classe             0.000000           15.000000              ug/L
+   15161                 Fipronil                    Sem Classe             0.000000            0.060000              µg/L
+   15162                 Folpete                     Sem Classe             0.000000          600.000000              µg/L
+   15163               Fomesafem                     Sem Classe             0.000000           18.000000              µg/L
+   15164               Hexazinona                    Sem Classe             0.000000          400.000000              µg/L
+   15165                Imazapir                     Sem Classe             0.000000          9000.000000             µg/L
+   15166               Imazetapir                    Sem Classe             0.000000          1500.000000             µg/L
+   15167              Indoxacarbe                    Sem Classe             0.000000           60.000000              ug/L
+   15168          Iodosulfurom-Metílico              Sem Classe             0.000000          180.000000              ug/L
+   15169           Lambda-Cialotrina                 Sem Classe             0.000000           30.000000              µg/L
+   15170               Mesotriona                    Sem Classe             0.000000            0.600000              µg/L
+   15171               Metalaxil-M                   Sem Classe             0.000000          100.000000              µg/L
+   15172               Metidationa                   Sem Classe             0.000000            0.300000              µg/L
+   15173          Metsulfurom-Metílico               Sem Classe             0.000000           40.000000              µg/L
+   15185           Parationa Metílica                Sem Classe             0.000000            0.070000              µg/L
+   15186             Pendimentalina                  Sem Classe             0.000000           15.000000              µg/L
+   15187             Picoxistrobina                  Sem Classe             0.000000          258.000000              µg/L
+   15188             Piraclostrobina                 Sem Classe             0.000000           10.000000              µg/L
+   15189            Pirimifós-Metílico               Sem Classe             0.000000          100.000000              µg/L
+   15190              Piriproxifeno                  Sem Classe             0.000000           30.000000              µg/L
+
+                                                             Software Ultra Lims - Versão: | Data Emissão:29/07/2026 - Página.:1/2
+                                                    Valor Min           Valor máx
+Ensaio     Descrição       Classe Legislação                                               Un Medida
+                                                    permitido           permitido
+15191       Propanil          Sem Classe             0.000000          700.000000             µg/L
+15192     Propiconazol        Sem Classe             0.000000          100.000000             µg/L
+15193     Tembotriona         Sem Classe             0.000000            2.400000             µg/L
+15194     Terbutilazina       Sem Classe             0.000000            8.000000             µg/L
+15195     Tetraconazol        Sem Classe             0.000000           30.000000             µg/L
+15196      Triciclazol        Sem Classe             0.000000          180.000000             µg/L
+15200    2,4-D + 2,4,5-T      Sem Classe             0.000000           12.000000             µg/L
+15202    Glifosato+AMPA       Sem Classe             0.000000           30.000000             µg/L
+15208       Terbufos          Sem Classe             0.000000            0.160000             µg/L
+
+
+
+
+                                      Software Ultra Lims - Versão: | Data Emissão:29/07/2026 - Página.:2/2
+

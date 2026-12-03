@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IST Ambiental — Conformidade de Águas e Efluentes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <div class="layout">
+    <aside class="lateral" id="menu-lateral">
+      <div class="marca">
+        <span class="marca-sigla">IST</span>
+        <span class="marca-nome">Ambiental<small>Águas e efluentes</small></span>
+      </div>
+      <nav aria-label="Navegação principal">
+        <a href="#/" data-rota="painel">Painel</a>
+        <p class="grupo">Atendimento</p>
+        <a href="#/clientes" data-rota="clientes">Clientes</a>
+        <a href="#/pontos" data-rota="pontos">Pontos de coleta</a>
+        <a href="#/propostas" data-rota="propostas">Propostas</a>
+        <p class="grupo">Laboratório</p>
+        <a href="#/amostras" data-rota="amostras">Amostras e resultados</a>
+        <a href="#/conferencia" data-rota="conferencia">Conferência e parecer</a>
+        <a href="#/relatorios" data-rota="relatorios">Relatórios</a>
+        <p class="grupo">Análise</p>
+        <a href="#/historico" data-rota="historico">Histórico</a>
+        <a href="#/alertas" data-rota="alertas">Alertas <span id="badge-alertas" class="contador" hidden></span></a>
+        <p class="grupo">Referência</p>
+        <a href="#/legislacoes" data-rota="legislacoes">Legislações e critérios</a>
+        <a href="#/cadastros" data-rota="cadastros">Ensaios e equipe</a>
+      </nav>
+      <p class="aviso-demo">Protótipo acadêmico — dados de demonstração fictícios.</p>
+    </aside>
+
+    <div class="principal">
+      <header class="topo">
+        <button class="botao-menu" id="botao-menu" aria-label="Abrir menu" aria-expanded="false">☰</button>
+        <div class="topo-titulo" id="titulo-pagina">Painel</div>
+        <label class="sessao">
+          <span>Profissional</span>
+          <select id="sessao-profissional" aria-label="Profissional em uso"></select>
+        </label>
+      </header>
+      <main id="conteudo" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Publicação no Render (https://render.com) — plano gratuito.
+# O banco é o PostgreSQL embutido (PGlite): é criado e carregado no build
+# e volta ao estado de demonstração a cada novo deploy ou reinício do serviço.
+services:
+  - type: web
+    name: ist-ambiental
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run db:reset
+    startCommand: npm start
+    healthCheckPath: /api/saude
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PGLITE_DIR
+        value: ./data/pgdata
