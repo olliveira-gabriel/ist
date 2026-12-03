@@ -114,11 +114,16 @@ export const autenticacao = {
 async function requisitar(metodo, url, corpo) {
   const [rota, busca = ''] = url.split('?');
   const consulta = Object.fromEntries(new URLSearchParams(busca));
-  const enviar = (token) => fetch(`${SUPABASE_URL}/rest/v1/rpc/ist_api`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token || SUPABASE_ANON_KEY}`, Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ metodo, rota, corpo: corpo ?? {}, consulta }),
-  });
+  const enviar = (token) => {
+    // A chave "publishable" (sb_publishable_...) não é um JWT: vai só em "apikey".
+    const headers = { apikey: SUPABASE_ANON_KEY, Accept: 'application/json', 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(`${SUPABASE_URL}/rest/v1/rpc/ist_api`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ metodo, rota, corpo: corpo ?? {}, consulta }),
+    });
+  };
   let resp;
   try {
     const token = await tokenAtual();

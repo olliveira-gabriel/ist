@@ -36,6 +36,15 @@ jobs:
             echo "::error::Defina as variáveis SUPABASE_URL e SUPABASE_ANON_KEY do repositório (Settings → Secrets and variables → Actions → Variables)."
             exit 1
           fi
+          # A chave vai para o navegador: recusa chaves secretas (sb_secret_... ou JWT "service_role").
+          payload=$(printf '%s' "$SUPABASE_ANON_KEY" | cut -s -d. -f2 | tr '_-' '/+')
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="${payload}="; done
+          case "$SUPABASE_ANON_KEY" in sb_secret_*) secreta=1 ;; esac
+          if [ -n "$payload" ] && printf '%s' "$payload" | base64 -d 2>/dev/null | grep -q '"service_role"'; then secreta=1; fi
+          if [ -n "$secreta" ]; then
+            echo "::error::SUPABASE_ANON_KEY recebeu uma chave SECRETA. Use a chave publishable (sb_publishable_...) ou a anon. Troque a chave secreta no Supabase, pois ela foi exposta."
+            exit 1
+          fi
           printf "export const SUPABASE_URL = '%s';\nexport const SUPABASE_ANON_KEY = '%s';\n" "${SUPABASE_URL%/}" "$SUPABASE_ANON_KEY" > public/js/config.js
           echo "Front apontando para ${SUPABASE_URL%/}"
 
