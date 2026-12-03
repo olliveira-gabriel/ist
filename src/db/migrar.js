@@ -92,9 +92,17 @@ async function prepararDemo(banco) {
   }
 }
 
+/**
+ * O banco está pronto quando as tabelas existem E os dados de referência foram carregados.
+ * Se uma primeira carga foi interrompida (ex.: queda de conexão), as tabelas existem vazias
+ * e o servidor refaz a carga.
+ */
 async function esquemaExiste(banco) {
-  const r = await banco.query("SELECT to_regclass('public.amostra') IS NOT NULL AS existe");
-  return r.rows[0].existe;
+  const r = await banco.query(
+    "SELECT to_regclass('public.amostra') IS NOT NULL AND to_regclass('public.criterio_regulatorio') IS NOT NULL AS existe");
+  if (!r.rows[0].existe) return false;
+  const c = await banco.query('SELECT EXISTS (SELECT 1 FROM criterio_regulatorio) AS ok');
+  return c.rows[0].ok;
 }
 
 module.exports = { recriar, esquemaExiste, atualizarEsquema, aplicarSenhaInicial, contarComSenha };
