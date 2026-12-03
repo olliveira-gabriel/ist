@@ -1,6 +1,7 @@
-# Publica o front (pasta public/) no GitHub Pages.
-# A URL da API vem da variável do repositório API_URL
-# (Settings → Secrets and variables → Actions → Variables).
+# Publica o front (pasta public/) no GitHub Pages, como no projeto "compras".
+# Usa as variáveis do repositório (Settings → Secrets and variables → Actions → Variables):
+#   SUPABASE_URL       ex.: https://abcdefgh.supabase.co
+#   SUPABASE_ANON_KEY  chave pública "anon" (ou "publishable") do projeto
 name: Publicar front no GitHub Pages
 
 on:
@@ -26,16 +27,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Apontar o front para a API
+      - name: Ligar o front ao Supabase
         env:
-          API_URL: ${{ vars.API_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$API_URL" ]; then
-            echo "::error::Defina a variável API_URL do repositório (ex.: https://ist-ambiental-api.onrender.com)."
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Defina as variáveis SUPABASE_URL e SUPABASE_ANON_KEY do repositório (Settings → Secrets and variables → Actions → Variables)."
             exit 1
           fi
-          printf "export const API_URL = '%s';\n" "${API_URL%/}" > public/js/config.js
-          cat public/js/config.js
+          printf "export const SUPABASE_URL = '%s';\nexport const SUPABASE_ANON_KEY = '%s';\n" "${SUPABASE_URL%/}" "$SUPABASE_ANON_KEY" > public/js/config.js
+          echo "Front apontando para ${SUPABASE_URL%/}"
 
       - uses: actions/configure-pages@v5
 

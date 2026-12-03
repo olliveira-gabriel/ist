@@ -1,0 +1,37 @@
+# Instala ou atualiza o banco no Supabase (opcional: o mesmo pode ser feito colando os
+# arquivos da pasta supabase/ no SQL Editor). Rode em Actions → "Banco no Supabase" → Run workflow.
+# Precisa do segredo do repositório SUPABASE_DB_URL (Settings → Secrets and variables → Actions → Secrets):
+#   a URI do "Session pooler" do Supabase (Connect), com a senha do banco.
+name: Banco no Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "O que fazer"
+        type: choice
+        default: atualizar-api
+        options:
+          - atualizar-api      # só segurança e funções SQL; mantém os dados
+          - instalar-tudo      # APAGA e recria tabelas, API e dados de demonstração
+
+jobs:
+  banco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Executar no Supabase
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Defina o segredo SUPABASE_DB_URL (Settings → Secrets and variables → Actions → Secrets)."
+            exit 1
+          fi
+          case "${{ inputs.acao }}" in
+            instalar-tudo) arquivo=supabase/ist_completo.sql ;;
+            *)             arquivo=supabase/atualizar_api.sql ;;
+          esac
+          echo "Executando $arquivo"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f "$arquivo"
+          echo "Pronto."

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 const { prepararBanco, idPerfil, cabecalhoPerfil, SENHA_TESTE, desconectar } = require('../helpers');
 const { criarApp } = require('../../src/app');
-const { query } = require('../../src/db');
+const { query, transaction } = require('../../src/db');
 
 let app;
 let http; // cliente HTTP já autenticado (perfil recepção); .set(como(...)) troca o perfil
@@ -27,80 +27,86 @@ before(async () => {
   http = request.agent(app).set(cabecalhos.RECEPCAO);
 });
 
-describe('autenticação (login)', () => {
+describe('login e acesso (Supabase Auth + função ist_api)', () => {
   const emailRT = 'd005@exemplo.demo';
+  const entrar = (email, password) => request(app).post('/auth/v1/token?grant_type=password').send({ email, password });
 
-  test('sem login, a API recusa o acesso; saúde e login continuam públicos', async () => {
+  test('sem login, a API recusa o acesso; a saúde do servidor local é pública', async () => {
     await request(app).get('/api/clientes').expect(401);
     await request(app).get('/api/sessao').expect(401);
     await request(app).get('/api/saude').expect(200);
     await request(app).get('/api/clientes').set('Authorization', 'Bearer abc.def').expect(401);
+    const rpc = await request(app).post('/rest/v1/rpc/ist_api').send({ metodo: 'GET', rota: '/painel' }).expect(401);
+    assert.equal(rpc.body.code, 'PT401');
   });
 
-  test('login com senha errada ou e-mail inexistente recebe a mesma mensagem', async () => {
-    const a = await request(app).post('/api/auth/login').send({ email: emailRT, senha: 'errada-123' }).expect(401);
-    const b = await request(app).post('/api/auth/login').send({ email: 'ninguem@exemplo.demo', senha: 'errada-123' }).expect(401);
-    assert.equal(a.body.erro, b.body.erro);
-    const c = await request(app).post('/api/auth/login').send({}).expect(422);
-    assert.deepEqual(c.body.detalhes.map((d) => d.campo).sort(), ['email', 'senha']);
+  test('login com senha errada ou e-mail inexistente recebe a mesma resposta', async () => {
+    const a = await entrar(emailRT, 'errada-123').expect(400);
+    const b = await entrar('ninguem@exemplo.demo', 'errada-123').expect(400);
+    assert.equal(a.body.error_code, 'invalid_credentials');
+    assert.deepEqual(a.body, b.body);
   });
 
-  test('login correto devolve token que dá acesso e identifica o profissional', async () => {
-    const r = await request(app).post('/api/auth/login').send({ email: 'D005@Exemplo.Demo', senha: SENHA_TESTE }).expect(200);
-    assert.ok(r.body.token && r.body.expira_em);
-    assert.equal(r.body.profissional.perfil_acesso, 'RESPONSAVEL_TECNICO');
-    assert.equal(r.body.profissional.senha_hash, undefined);
-    const s = await request(app).get('/api/sessao').set('Authorization', `Bearer ${r.body.token}`).expect(200);
+  test('login correto devolve sessão que dá acesso e identifica o profissional', async () => {
+    const r = await entrar('D005@Exemplo.Demo', SENHA_TESTE).expect(200);
+    assert.ok(r.body.access_token && r.body.refresh_token && r.body.expires_at);
+    const cab = { Authorization: `Bearer ${r.body.access_token}` };
+    const s = await request(app).get('/api/sessao').set(cab).expect(200);
     assert.equal(s.body.profissional.email, emailRT);
-    const adulterado = r.body.token.slice(0, -2) + (r.body.token.endsWith('AA') ? 'BB' : 'AA');
+    assert.equal(s.body.profissional.perfil_acesso, 'RESPONSAVEL_TECNICO');
+    // a mesma chamada pelo caminho do Supabase (PostgREST)
+    const rpc = await request(app).post('/rest/v1/rpc/ist_api').set(cab).send({ metodo: 'GET', rota: '/sessao' }).expect(200);
+    assert.deepEqual(rpc.body, { status: 200, corpo: s.body });
+    const adulterado = r.body.access_token.slice(0, -2) + (r.body.access_token.endsWith('AA') ? 'BB' : 'AA');
     await request(app).get('/api/sessao').set('Authorization', `Bearer ${adulterado}`).expect(401);
+    // renovação da sessão
+    const n = await request(app).post('/auth/v1/token?grant_type=refresh_token').send({ refresh_token: r.body.refresh_token }).expect(200);
+    await request(app).get('/api/sessao').set('Authorization', `Bearer ${n.body.access_token}`).expect(200);
+    await request(app).post('/auth/v1/token?grant_type=refresh_token').send({ refresh_token: r.body.refresh_token }).expect(400);
+  });
+
+  test('usuário do Supabase sem profissional vinculado não acessa (403)', async () => {
+    await assert.rejects(transaction(async (tx) => {
+      await tx.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ email: 'estranho@exemplo.demo' })]);
+      await tx.query("SELECT public.ist_api('GET', '/painel')");
+    }), { code: 'PT403' });
   });
 
   test('a lista de profissionais não expõe o hash da senha', async () => {
     const r = await http.get('/api/profissionais').expect(200);
     assert.ok(r.body.length > 0);
     assert.ok(r.body.every((p) => !('senha_hash' in p)));
-    const h = await um('SELECT senha_hash FROM profissional WHERE email = $1', [emailRT]);
-    assert.match(h.senha_hash, /^scrypt\$/);
-    assert.ok(!h.senha_hash.includes(SENHA_TESTE));
   });
 
-  test('troca de senha: confere a atual, invalida o token antigo e aceita a nova', async () => {
+  test('troca de senha: exige 8 caracteres e passa a valer a nova', async () => {
     const email = 'd004@exemplo.demo'; // segundo analista: não é usado pelos demais testes
-    const login = await request(app).post('/api/auth/login').send({ email, senha: SENHA_TESTE }).expect(200);
-    const antigo = { Authorization: `Bearer ${login.body.token}` };
-    await request(app).put('/api/auth/senha').set(antigo).send({ senha_atual: 'errada-123', nova_senha: 'nova-senha-456' }).expect(422);
-    await request(app).put('/api/auth/senha').set(antigo).send({ senha_atual: SENHA_TESTE, nova_senha: 'curta' }).expect(422);
-    const t = await request(app).put('/api/auth/senha').set(antigo).send({ senha_atual: SENHA_TESTE, nova_senha: 'nova-senha-456' }).expect(200);
-    await request(app).get('/api/sessao').set(antigo).expect(401);
-    await request(app).get('/api/sessao').set('Authorization', `Bearer ${t.body.token}`).expect(200);
-    await request(app).post('/api/auth/login').send({ email, senha: SENHA_TESTE }).expect(401);
-    await request(app).post('/api/auth/login').send({ email, senha: 'nova-senha-456' }).expect(200);
+    const login = await entrar(email, SENHA_TESTE).expect(200);
+    const cab = { Authorization: `Bearer ${login.body.access_token}` };
+    await request(app).put('/auth/v1/user').set(cab).send({ password: 'curta' }).expect(422);
+    await request(app).put('/auth/v1/user').set(cab).send({ password: 'nova-senha-456' }).expect(200);
+    await entrar(email, SENHA_TESTE).expect(400);
+    await entrar(email, 'nova-senha-456').expect(200);
   });
 
   test('profissional inativo perde o acesso', async () => {
-    const login = await request(app).post('/api/auth/login').send({ email: 'd001@exemplo.demo', senha: SENHA_TESTE }).expect(200);
+    const login = await entrar('d001@exemplo.demo', SENHA_TESTE).expect(200);
     await query("UPDATE profissional SET ativo = false WHERE email = 'd001@exemplo.demo'");
-    await request(app).get('/api/sessao').set('Authorization', `Bearer ${login.body.token}`).expect(401);
-    await request(app).post('/api/auth/login').send({ email: 'd001@exemplo.demo', senha: SENHA_TESTE }).expect(401);
+    await request(app).get('/api/sessao').set('Authorization', `Bearer ${login.body.access_token}`).expect(401);
+    await entrar('d001@exemplo.demo', SENHA_TESTE).expect(400);
     await query("UPDATE profissional SET ativo = true WHERE email = 'd001@exemplo.demo'");
   });
 
   test('muitas tentativas erradas bloqueiam o e-mail temporariamente', async () => {
     const email = 'd002@exemplo.demo';
-    for (let i = 0; i < 10; i++) await request(app).post('/api/auth/login').send({ email, senha: 'errada-123' }).expect(401);
-    await request(app).post('/api/auth/login').send({ email, senha: SENHA_TESTE }).expect(429);
+    for (let i = 0; i < 10; i++) await entrar(email, 'errada-123').expect(400);
+    await entrar(email, SENHA_TESTE).expect(429);
   });
 
-  test('CORS libera apenas as origens configuradas', async () => {
-    process.env.CORS_ORIGINS = 'https://exemplo.github.io';
-    const appCors = criarApp();
-    const ok = await request(appCors).options('/api/clientes').set('Origin', 'https://exemplo.github.io').expect(204);
-    assert.equal(ok.headers['access-control-allow-origin'], 'https://exemplo.github.io');
-    assert.match(ok.headers['access-control-allow-headers'], /Authorization/);
-    const outro = await request(appCors).get('/api/saude').set('Origin', 'https://malicioso.example').expect(200);
-    assert.equal(outro.headers['access-control-allow-origin'], undefined);
-    delete process.env.CORS_ORIGINS;
+  test('tabelas protegidas por RLS e só a função ist_api liberada', async () => {
+    const semRls = await um(`SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity`);
+    assert.equal(semRls.n, 0);
+    const prosecdef = await um("SELECT prosecdef FROM pg_proc WHERE proname = 'ist_api'");
+    assert.equal(prosecdef.prosecdef, true);
   });
 });
 after(desconectar);

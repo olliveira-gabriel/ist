@@ -1,4 +1,5 @@
 'use strict';
+/** Servidor LOCAL: imita o Supabase (login + API SQL) sobre o banco local. Em produção não há servidor. */
 const config = require('./config');
 const { conectar, desconectar } = require('./db');
 const { recriar, esquemaExiste, atualizarEsquema, aplicarSenhaInicial, contarComSenha } = require('./db/migrar');

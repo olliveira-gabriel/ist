@@ -1,7 +1,7 @@
 {
   "name": "ist-ambiental-conformidade",
   "version": "1.0.0",
-  "description": "Protótipo full stack de apoio à conferência, avaliação regulatória e parecer técnico de amostras de águas e efluentes — IST Ambiental (SENAI Blumenau).",
+  "description": "Protótipo de apoio à conferência, avaliação regulatória e parecer técnico de amostras de águas e efluentes — IST Ambiental (SENAI Blumenau). Front no GitHub Pages; banco, login e regras no Supabase.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -14,7 +14,8 @@
     "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/**/*.test.js\"",
     "db:seed-demo": "node scripts/gerar-seed-demo.js",
     "docs:dicionario": "node scripts/gerar-dicionario.js",
-    "senha": "node scripts/definir-senha.js"
+    "senha": "node scripts/definir-senha.js",
+    "supabase:sql": "node scripts/gerar-supabase.js"
   },
   "engines": {
     "node": ">=20"

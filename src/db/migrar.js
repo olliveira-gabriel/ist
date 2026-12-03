@@ -1,12 +1,17 @@
 'use strict';
-/** Cria o esquema e carrega os dados (scripts SQL da pasta database/, em ordem). */
+/**
+ * Cria o esquema, a API (funções SQL) e carrega os dados — scripts da pasta database/.
+ * Ordem: estrutura (01–03) → segurança (06) → API (07–09) → dados (04–05) → demonstração.
+ * O mesmo conteúdo, empacotado, vai para o Supabase (scripts/gerar-supabase.js).
+ */
 const fs = require('fs');
 const path = require('path');
 
 const PASTA = path.join(__dirname, '..', '..', 'database');
 const ESTRUTURA = ['01_schema.sql', '02_extensoes.sql', '03_indices.sql'];
-const DADOS = ['04_seed_referencia.sql', '05_seed_demo.sql'];
 const SEGURANCA = '06_seguranca.sql';
+const API = ['07_api_nucleo.sql', '08_api_regras.sql', '09_api_rotas.sql'];
+const DADOS = ['04_seed_referencia.sql', '05_seed_demo.sql'];
 
 const ler = (arq) => fs.readFileSync(path.join(PASTA, arq), 'utf8');
 
@@ -25,27 +30,36 @@ function tabelasDoSistema() {
   return [...sql.matchAll(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)/gi)].map((m) => m[1]);
 }
 
+/** Estrutura, segurança e API, sem dados (usado também pelos testes das regras). */
+async function instalarEstruturaEApi(banco) {
+  await banco.exec(`DROP TABLE IF EXISTS ${tabelasDoSistema().join(', ')} CASCADE;`);
+  for (const arq of [...ESTRUTURA, SEGURANCA, ...API]) await executar(banco, arq);
+}
+
 /**
  * Recria o banco do zero. Apaga apenas as tabelas do sistema (e não o esquema public
  * inteiro), para não afetar outros objetos de um banco compartilhado, como o do Supabase.
  */
 async function recriar(banco, { comDemo = true } = {}) {
-  await banco.exec(`DROP TABLE IF EXISTS ${tabelasDoSistema().join(', ')} CASCADE;`);
-  const arquivos = [...ESTRUTURA, ...(comDemo ? DADOS : DADOS.slice(0, 1)), SEGURANCA];
-  for (const arq of arquivos) await executar(banco, arq);
-  if (comDemo) await prepararDemo(banco);
+  await instalarEstruturaEApi(banco);
+  const dados = comDemo ? DADOS : DADOS.slice(0, 1);
+  for (const arq of dados) await executar(banco, arq);
+  // Completa a demonstração com o próprio motor do sistema (nada calculado à mão):
+  // avalia os relatórios já liberados e registra os alertas históricos.
+  if (comDemo) await banco.query('SELECT ist.preparar_demo()');
   await aplicarSenhaInicial(banco);
-  return arquivos;
+  return [...ESTRUTURA, SEGURANCA, ...API, ...dados];
 }
 
-/** Ajustes idempotentes executados a cada inicialização (credenciais e proteção das tabelas). */
+/** Atualiza segurança e API num banco existente (idempotente; roda a cada inicialização local). */
 async function atualizarEsquema(banco) {
   await executar(banco, SEGURANCA);
+  for (const arq of API) await executar(banco, arq);
 }
 
 /**
- * Define a senha dos profissionais ativos que ainda não têm senha, a partir de SENHA_INICIAL.
- * Cada um recebe um hash próprio (sal diferente). Quem já tem senha não é alterado.
+ * Uso LOCAL: define a senha dos profissionais ativos que ainda não têm senha, a partir de
+ * SENHA_INICIAL (no Supabase, os logins ficam no Supabase Auth: veja ist.criar_logins).
  */
 async function aplicarSenhaInicial(banco, senha = process.env.SENHA_INICIAL) {
   if (!senha) return 0;
@@ -67,35 +81,8 @@ async function contarComSenha(banco) {
 }
 
 /**
- * Completa a demonstração com o próprio motor do sistema (nada calculado à mão):
- * avalia os relatórios já liberados, grava a conclusão sugerida e registra os
- * alertas históricos dos dois pontos com série longa.
- */
-async function prepararDemo(banco) {
-  const { avaliarRelatorio } = require('../services/avaliacao');
-  const { registrarAlertas } = require('../services/historico');
-  const libs = await banco.query("SELECT id_relatorio FROM relatorio WHERE status_relatorio = 'LIBERADO' ORDER BY id_relatorio");
-  for (const { id_relatorio: id } of libs.rows) {
-    const { parecer } = await avaliarRelatorio(id, { gravar: true, forcar: true });
-    await banco.query('UPDATE relatorio SET conclusao_geral = $1 WHERE id_relatorio = $2', [parecer.texto, id]);
-  }
-  const series = await banco.query(
-    `SELECT p.id_ponto_coleta, e.id_ensaio, cl.id_classe_legislacao
-       FROM (VALUES ('ETE-SAIDA','106','Resolução CONSEMA nº 299'), ('RIO-MONTANTE','15161','Portaria SES nº 1468/2022')) v(ponto, ensaio, leg)
-       JOIN ponto_coleta p ON p.codigo_ponto = v.ponto
-       JOIN ensaio e ON e.codigo_ensaio = v.ensaio
-       JOIN legislacao l ON l.nome_legislacao = v.leg
-       JOIN legislacao_classe_possui lp ON lp.fk_legislacao_id_legislacao = l.id_legislacao
-       JOIN classe_legislacao cl ON cl.id_classe_legislacao = lp.fk_classe_legislacao_id_classe_legislacao AND cl.nome_classe = 'Sem classe'`);
-  for (const s of series.rows) {
-    await registrarAlertas({ idPonto: s.id_ponto_coleta, idEnsaio: s.id_ensaio, idClasse: s.id_classe_legislacao });
-  }
-}
-
-/**
  * O banco está pronto quando as tabelas existem E os dados de referência foram carregados.
- * Se uma primeira carga foi interrompida (ex.: queda de conexão), as tabelas existem vazias
- * e o servidor refaz a carga.
+ * Se uma primeira carga foi interrompida, as tabelas existem vazias e a carga é refeita.
  */
 async function esquemaExiste(banco) {
   const r = await banco.query(
@@ -105,4 +92,7 @@ async function esquemaExiste(banco) {
   return c.rows[0].ok;
 }
 
-module.exports = { recriar, esquemaExiste, atualizarEsquema, aplicarSenhaInicial, contarComSenha };
+module.exports = {
+  PASTA, ESTRUTURA, SEGURANCA, API, DADOS, ler,
+  recriar, instalarEstruturaEApi, esquemaExiste, atualizarEsquema, aplicarSenhaInicial, contarComSenha,
+};

@@ -1,5 +1,5 @@
 // Roteador da SPA (navegação por hash) e sessão do usuário (login).
-import { api, lerSessao, gravarSessao } from './api.js';
+import { api, lerSessao, autenticacao } from './api.js';
 import { limpar, caixaErro, carregando, rotulo, modal, formulario, toast } from './ui.js';
 import { renderLogin } from './views/login.js';
 import * as painel from './views/painel.js';
@@ -91,17 +91,11 @@ function mostrarLogin(aviso) {
   limpar(conteudo);
   telaLogin.hidden = false;
   document.title = 'Entrar — IST Ambiental';
-  renderLogin(telaLogin, {
-    aviso,
-    aoEntrar: (r) => {
-      gravarSessao(r);
-      entrarNoApp(r.profissional);
-    },
-  });
+  renderLogin(telaLogin, { aviso, aoEntrar: entrarNoApp });
 }
 
-function sair() {
-  gravarSessao(null);
+async function sair() {
+  await autenticacao.sair();
   mostrarLogin();
 }
 
@@ -119,8 +113,11 @@ function alterarSenha() {
         form.mostrarErro({ message: 'A confirmação não confere com a nova senha.', detalhes: [{ campo: 'confirmacao', mensagem: 'Digite a mesma senha nos dois campos.' }] });
         return;
       }
-      const r = await api.put('/auth/senha', { senha_atual: v.senha_atual, nova_senha: v.nova_senha });
-      gravarSessao(r);
+      if (v.nova_senha.length < 8) {
+        form.mostrarErro({ message: 'A nova senha é curta.', detalhes: [{ campo: 'nova_senha', mensagem: 'Use pelo menos 8 caracteres.' }] });
+        return;
+      }
+      await autenticacao.trocarSenha(sessao.profissional.email, v.senha_atual, v.nova_senha);
       m.fechar();
       toast('Senha alterada.');
     },

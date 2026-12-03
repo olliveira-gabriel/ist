@@ -1,10 +1,10 @@
-// Tela de login (e-mail e senha do profissional).
-import { api } from '../api.js';
+// Tela de login (e-mail e senha do profissional, pelo Supabase Auth).
+import { api, autenticacao } from '../api.js';
 import { h, caixaErro } from '../ui.js';
 
 /**
  * Desenha a tela de login em `alvo`.
- * opcoes: { aviso: texto opcional (ex.: sessão expirada), aoEntrar(resposta do login) }
+ * opcoes: { aviso: texto opcional (ex.: sessão expirada), aoEntrar(profissional) }
  */
 export function renderLogin(alvo, { aviso, aoEntrar }) {
   const erros = h('div', { class: 'login-erros', 'aria-live': 'assertive' });
@@ -47,14 +47,20 @@ export function renderLogin(alvo, { aviso, aoEntrar }) {
     }
     botao.disabled = true;
     botao.textContent = 'Entrando...';
-    // O servidor gratuito "dorme" quando fica sem uso; o primeiro acesso pode demorar.
-    const lento = setTimeout(() => { status.textContent = 'Conectando ao servidor... o primeiro acesso depois de um tempo parado pode levar até 1 minuto.'; }, 4000);
+    const lento = setTimeout(() => { status.textContent = 'Conectando ao servidor...'; }, 4000);
     try {
-      const r = await api.post('/auth/login', { email: email.value.trim(), senha: senha.value });
-      await aoEntrar(r);
+      await autenticacao.entrar(email.value.trim().toLowerCase(), senha.value);
+      let s;
+      try {
+        s = await api.get('/sessao'); // profissional ativo ligado a este login
+      } catch (e) {
+        await autenticacao.sair();
+        throw e;
+      }
+      await aoEntrar(s.profissional);
     } catch (e) {
       erros.append(caixaErro(e));
-      if (e.status === 401) {
+      if (e.status === 400 || e.status === 401) {
         senha.setAttribute('aria-invalid', 'true');
         senha.select();
         senha.focus();

@@ -6,25 +6,40 @@ O sistema compara automaticamente cada resultado de ensaio com os limites da leg
 
 > **Dados de demonstração fictícios.** Clientes, pontos, profissionais e resultados são inventados e marcados [DEMO]. Os limites legais vêm **só** das listas do UltraLIMS fornecidas pelo IST (GM/MS 888 e SES 1468) e, para CONAMA 430 e CONSEMA 299, dos valores numéricos visíveis na captura de tela da conferência.
 
-## Executar
+## Como funciona
 
-Requisitos: **Node.js 20 ou superior**. Não é preciso instalar banco: por padrão o sistema usa o PostgreSQL embutido (PGlite).
+Funciona como o projeto *compras*: **não há servidor próprio**.
+
+| Parte | Onde | O que faz |
+|---|---|---|
+| Front (telas) | **GitHub Pages** | HTML, CSS e JavaScript, sem etapa de build ([public/](public/)) |
+| Login | **Supabase Auth** | E-mail e senha de cada profissional |
+| Banco, regras e permissões | **Supabase** (PostgreSQL) | Tabelas e uma API em SQL: a função `public.ist_api` ([database/07 a 09](database/)) |
+
+O front chama uma única função SQL, `ist_api`, pela API REST do Supabase. Essa função faz todo o trabalho que antes era de um servidor Node:
+- identifica o profissional pelo login;
+- confere o perfil dele;
+- valida os dados;
+- executa o motor de avaliação, o parecer e a análise histórica;
+- devolve a resposta.
+
+As tabelas têm Row Level Security sem políticas, então ninguém as acessa direto pela internet. Detalhes em [docs/arquitetura.md](docs/arquitetura.md).
+
+## Executar no computador
+
+Requisitos: **Node.js 20 ou superior**. Não é preciso instalar banco: o servidor local usa o PostgreSQL embutido (PGlite) e imita as partes do Supabase que o front usa, com as **mesmas funções SQL**.
 
 ```bash
 npm install
-cp .env.example .env     # troque SENHA_INICIAL: é a senha dos usuários de demonstração
+cp .env.example .env     # troque SENHA_INICIAL: é a senha local dos usuários de demonstração
 npm start                # http://localhost:3000 — no primeiro uso, cria o banco e carrega os dados
 ```
 
-Para recriar o banco do zero (estrutura + referência + demonstração):
-
-```bash
-npm run db:reset                 # ou: npm run db:reset -- --sem-demo
-```
+Para recriar o banco local do zero: `npm run db:reset` (ou `npm run db:reset -- --sem-demo`).
 
 ### Login
 
-O sistema abre na **tela de login**. O acesso é pelo e-mail do profissional e uma senha. A senha é gravada só como hash (scrypt). As permissões de cada perfil são verificadas no servidor.
+O sistema abre na **tela de login**. O acesso é pelo e-mail do profissional e uma senha.
 
 | E-mail | Profissional | Perfil |
 |---|---|---|
@@ -35,64 +50,42 @@ O sistema abre na **tela de login**. O acesso é pelo e-mail do profissional e u
 | d002@exemplo.demo | Bruno Demo Lima | Recepção |
 | d001@exemplo.demo | Ana Demo Ribeiro | Atendimento |
 
-- **Primeira senha:** os profissionais sem senha recebem a de `SENHA_INICIAL` quando o servidor inicia.
-- **Trocar a senha:** cada um pode trocar a sua pelo botão **Alterar senha**, no topo da tela.
-- **Definir ou redefinir a senha de alguém:**
+- **Senhas no Supabase:** ficam no Supabase Auth. Elas são criadas com [supabase/4_criar_logins.sql](supabase/4_criar_logins.sql) ou em **Authentication → Users**.
+- **Senhas no computador:** os profissionais recebem a senha de `SENHA_INICIAL` do `.env`. Para definir ou redefinir a de alguém, use `npm run senha -- <email> <senha>`.
+- **Trocar a própria senha:** cada um troca a sua pelo botão **Alterar senha**, no topo da tela.
+- **Vínculo com o profissional:** o login precisa ter o mesmo e-mail de um profissional ativo; sem isso, o acesso é recusado.
 
-  ```bash
-  npm run senha -- d005@exemplo.demo NovaSenha123   # usa o mesmo banco do servidor (DATABASE_URL ou PGlite)
-  npm run senha -- --listar                          # quem tem e quem ainda não tem senha
-  ```
+## Publicar na internet (GitHub Pages + Supabase)
 
-- **Segurança:** após 10 tentativas erradas, o e-mail fica bloqueado por 15 minutos. A sessão dura 12 horas e cai se a senha for trocada ou o profissional for desativado.
+**1. Criar o projeto no Supabase**
+1. Em [supabase.com](https://supabase.com), crie um projeto e anote a senha do banco.
+2. Em **Data access**, deixe **Enable Data API** marcado: o front usa essa API para chamar a função `ist_api`. Deixe desmarcado "Grant API access to new tables automatically".
+3. Se o projeto já existe com a Data API desligada, ligue em **Project Settings → Data API**.
 
-### Usar um PostgreSQL real (opcional)
+**2. Criar o banco** (SQL Editor do Supabase)
+1. Gere os arquivos com `npm run supabase:sql`. Eles já estão na pasta [supabase/](supabase/).
+2. Cole cada arquivo e clique em **Run**, nesta ordem:
 
-```bash
-cp .env.example .env             # defina DATABASE_URL=postgres://usuario:senha@host:5432/ist_ambiental
-npm run db:reset
-npm start
-```
-
-Ou rode os scripts diretamente, na ordem: `psql -f database/01_schema.sql -f database/02_extensoes.sql -f database/03_indices.sql -f database/04_seed_referencia.sql -f database/05_seed_demo.sql -f database/06_seguranca.sql`. O `db:reset` faz isso e, em seguida, avalia os relatórios já liberados da demonstração e registra os alertas históricos usando o próprio motor do sistema.
-
-## Publicar na internet
-
-O sistema publicado tem três partes:
-
-| Parte | Onde | Configuração |
+| Ordem | Arquivo | Conteúdo |
 |---|---|---|
-| Banco de dados | **Supabase** (PostgreSQL) | `DATABASE_URL` |
-| API (servidor Node) | **Render**, plano gratuito | [render.yaml](render.yaml) |
-| Front (telas) | **GitHub Pages** | [.github/workflows/pages.yml](.github/workflows/pages.yml) |
+| 1 | `1_estrutura_e_api.sql` | Tabelas, segurança e API |
+| 2 | `2_dados_referencia_parte_1.sql`, `_parte_2`, `_parte_3` | Legislações, ensaios e 661 critérios |
+| 3 | `3_dados_demo.sql` | Dados fictícios, avaliações e alertas |
+| 4 | `4_criar_logins.sql` | Logins dos profissionais (troque a senha antes de rodar) |
 
-O front no GitHub Pages é só HTML, CSS e JavaScript. Quem acessa o banco e aplica as regras (avaliação, parecer, permissões) é a API, que precisa de um servidor Node. Por isso ela fica no Render.
+Alternativa sem colar arquivos: crie o segredo `SUPABASE_DB_URL` no GitHub (a URI do **Session pooler**, com a senha) e rode o workflow **Banco no Supabase** em **Actions**.
 
-**1. Supabase (banco)**
-1. Crie um projeto em [supabase.com](https://supabase.com):
-   - **Região:** East US (North Virginia), a mesma da API no Render.
-   - **Senha do banco:** anote. Prefira só letras e números, assim ela não precisa ser codificada na URL.
-   - **Data access:** desmarque **Enable Data API**. O sistema não usa essa API, porque tudo passa pela API no Render. Se deixar ligada, mantenha "Grant API access to new tables automatically" desmarcado.
-2. Clique em **Connect** e copie a URI da opção **Session pooler** (porta 5432). Ela funciona em redes só IPv4, como a do Render.
-3. Troque `[YOUR-PASSWORD]` pela senha do banco. Caracteres especiais vão codificados (ex.: `@` → `%40`).
-4. Não é preciso rodar SQL. Na primeira inicialização, a API cria as tabelas e carrega os dados de referência e de demonstração.
-5. Todas as tabelas ficam com Row Level Security ativo e sem políticas. Assim, a API REST pública do Supabase não acessa nada; só o servidor da aplicação acessa os dados.
+**3. Ligar o front ao Supabase** (GitHub)
+1. No Supabase, vá em **Project Settings → API** e copie a **Project URL** e a chave pública **anon** (ou **publishable**).
+2. No GitHub, vá em **Settings → Secrets and variables → Actions → Variables** e crie:
+   - `SUPABASE_URL`: a Project URL;
+   - `SUPABASE_ANON_KEY`: a chave pública.
+3. Em **Settings → Pages → Source**, escolha **GitHub Actions**.
+4. Cada push na `main` publica o front em `https://olliveira-gabriel.github.io/ist/`. Para publicar sem push, use **Actions → Publicar front no GitHub Pages → Run workflow**.
 
-**2. Render (API)**
-1. Em [render.com](https://render.com), escolha **New → Blueprint** e conecte este repositório. O Render lê o `render.yaml`.
-2. Informe:
-   - `DATABASE_URL`: a URI do Supabase;
-   - `SENHA_INICIAL`: a primeira senha dos usuários de demonstração, com pelo menos 8 caracteres.
-   - `SESSION_SECRET` é gerado automaticamente.
-3. A API fica em `https://ist-ambiental-api.onrender.com`. Confira em `/api/saude`.
-4. No plano gratuito, a API "dorme" após 15 minutos sem uso. O primeiro acesso depois disso leva cerca de 1 minuto, e a tela de login avisa.
+A chave anon é pública por natureza: ela fica no navegador também no *compras*. Os dados ficam protegidos pelo login, pelas permissões da função `ist_api` e pelo RLS das tabelas.
 
-**3. GitHub Pages (front)**
-1. Em **Settings → Secrets and variables → Actions → Variables**, a variável `API_URL` deve ter o endereço da API (ex.: `https://ist-ambiental-api.onrender.com`).
-2. Em **Settings → Pages → Source**, escolha **GitHub Actions**.
-3. Cada push na `main` publica o front em `https://olliveira-gabriel.github.io/ist/`.
-
-Se o endereço do front mudar, ajuste `CORS_ORIGINS` no Render. Se o endereço da API mudar, ajuste `API_URL` no GitHub.
+**Atualizar a API depois de uma mudança no SQL:** rode `supabase/atualizar_api.sql` no SQL Editor, ou o workflow **Banco no Supabase** com a opção `atualizar-api`. Os dados são mantidos.
 
 ## Roteiro de demonstração (5 minutos)
 
@@ -113,12 +106,12 @@ Se o endereço do front mudar, ajuste `CORS_ORIGINS` no Render. Se o endereço d
 ## Testes
 
 ```bash
-npm test                 # unitários + integração (PGlite em memória)
+npm test                 # regras (funções SQL) + integração (PGlite em memória)
 npm run test:e2e         # navegador (requer Chrome/Chromium; ajuste CHROME_PATH)
 TEST_DATABASE_URL=postgres://... npm run test:integration   # integração num PostgreSQL real (o banco é recriado)
 ```
 
-Resultado atual: **55/55** em `npm test` (incluindo 8 testes de login) e **5/5** no navegador. A integração também foi validada no PostgreSQL 16. Detalhes em [docs/relatorio-de-testes.md](docs/relatorio-de-testes.md).
+Resultado atual: **57/57** em `npm test` e **5/5** no navegador. Os testes das regras chamam as próprias funções SQL (motor, parecer, estatística). Os de integração percorrem a API `ist_api` e conferem permissões e RLS. Detalhes em [docs/relatorio-de-testes.md](docs/relatorio-de-testes.md).
 
 ## Documentação
 
@@ -136,23 +129,21 @@ Resultado atual: **55/55** em `npm test` (incluindo 8 testes de login) e **5/5**
 ## Estrutura
 
 ```
-database/  01_schema.sql (modelo lógico) · 02_extensoes.sql (E1–E7) · 03_indices.sql · 04_seed_referencia.sql · 05_seed_demo.sql · 06_seguranca.sql (E8 e RLS) · fontes/
-src/       app.js · server.js · config.js · db/ · middleware/ · routes/ · services/
-public/    index.html · css/ · js/ (SPA sem build; js/config.js = endereço da API)
-scripts/   db-reset · definir-senha · gerar-seed-referencia · gerar-seed-demo · gerar-dicionario
-.github/   workflows/pages.yml (publica o front no GitHub Pages)
+database/  01–03 estrutura · 04–05 dados · 06 segurança (RLS) · 07–09 API em SQL (validação, regras, rotas, ist_api) · fontes/
+supabase/  scripts prontos para o SQL Editor do Supabase (gerados: npm run supabase:sql)
+src/       servidor LOCAL que imita o Supabase (login + /rest/v1/rpc/ist_api) sobre o PGlite
+public/    index.html · css/ · js/ (SPA sem build; js/config.js = URL e chave pública do Supabase)
+scripts/   db-reset · definir-senha · gerar-supabase · gerar-seed-referencia · gerar-seed-demo · gerar-dicionario
+.github/   workflows/pages.yml (publica o front) · workflows/banco.yml (instala/atualiza o banco no Supabase)
 tests/     unit/ · integration/ · e2e/
 docs/      documentação
 ```
 
 ## Limitações conhecidas
 
-- **Login:**
-  - não há recuperação de senha por e-mail: a senha é redefinida por quem administra o sistema (`npm run senha`);
-  - novos profissionais são cadastrados direto no banco;
-  - o limite de tentativas fica na memória do servidor e zera quando ele reinicia.
+- **Login:** não há tela para cadastrar profissionais. O cadastro é feito no banco, e o login no Supabase Auth.
 - **Limites cadastrados só para GM/MS 888 e SES 1468** (listas do UltraLIMS) e para alguns VMP da CONAMA 430 e da CONSEMA 299 tirados da captura de tela. As demais legislações citadas pelo IST estão cadastradas **sem critérios**. Vigência e limites de alarme não foram fornecidos.
 - 23 linhas das listas com **máximo = 0** foram descartadas, porque o significado é ambíguo. Esses ensaios aparecem como "Não avaliado".
 - VMP condicionais (eficiência de remoção) ficam **inconclusivos**: avaliá-los exige o resultado do afluente.
-- Parâmetros da análise histórica (mínimo de pontos, α, z, recorrência) são **propostas da equipe**, configuráveis em `.env`, e precisam ser validados com o IST.
+- Parâmetros da análise histórica (mínimo de pontos, α, z, recorrência) são **propostas da equipe**, configuráveis na tabela `ist.parametro` do banco, e precisam ser validados com o IST.
 - Fora do MVP: integração com o UltraLIMS, envio ao PRL e assinatura ICP-Brasil, notificação externa de alertas, tela de cadastro de legislação (a API existe).

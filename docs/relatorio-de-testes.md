@@ -1,16 +1,22 @@
 # Relatório de testes
 
-Execução em 20/11/2026 (Node.js 22, Linux).
+Execução em 03/12/2026 (Node.js 22, Windows), depois da mudança para o modelo GitHub Pages + Supabase. Nessa mudança, as regras de negócio passaram para funções SQL no banco.
 
 | Suíte | Banco | Testes | Resultado |
 |---|---|---|---|
-| Unitários (`tests/unit`) | — | 22 | ✅ 22/22 |
-| Integração (`tests/integration`) | PGlite em memória | 25 | ✅ 25/25 |
-| Integração (`tests/integration`) | **PostgreSQL 16** (servidor real) | 25 | ✅ 25/25 |
-| Ponta a ponta no navegador (`tests/e2e`) | PGlite em memória + Google Chrome | 4 | ✅ 4/4 |
-| **Total distinto** | | **51** | **✅ 51/51** |
+| Regras (`tests/unit`): motor, parecer e estatística, chamando as **funções SQL** | PGlite em memória | 23 | ✅ 23/23 |
+| Integração (`tests/integration`): rotas da `ist_api`, login, permissões e RLS | PGlite em memória | 34 | ✅ 34/34 |
+| Ponta a ponta no navegador (`tests/e2e`): login e fluxo completo | PGlite em memória + Google Chrome | 5 | ✅ 5/5 |
+| **Total** | | **62** | **✅ 62/62** |
 
-Os bancos de teste são criados do zero com os **mesmos scripts SQL da entrega** (`database/01` a `05`).
+Os bancos de teste são criados do zero com os **mesmos scripts SQL da entrega** (`database/01` a `09`).
+
+A instalação no Supabase também foi simulada: os scripts da pasta `supabase/` foram executados em ordem num banco novo, com os papéis `anon` e `authenticated` do Supabase. Resultado:
+- usuário logado chama a `ist_api`;
+- visitante sem login não chama;
+- ninguém lê tabelas nem funções internas diretamente.
+
+Antes da mudança, a mesma suíte de integração foi validada também num PostgreSQL 16 real.
 
 ## Cobertura dos itens exigidos no roteiro
 

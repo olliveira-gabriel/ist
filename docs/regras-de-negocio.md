@@ -2,7 +2,7 @@
 
 Fonte indicada em cada regra. "Proposta da equipe" marca o que não está nos documentos do IST e **precisa ser validado** com o laboratório. Essas regras são parâmetros estatísticos ou de fluxo, nunca valores legais.
 
-## Avaliação regulatória (RN-AV) — `src/services/regras-avaliacao.js`
+## Avaliação regulatória (RN-AV) — função `ist.avaliar` (`database/08_api_regras.sql`)
 
 | Código | Regra | Fonte |
 |---|---|---|
@@ -49,7 +49,7 @@ Fonte indicada em cada regra. "Proposta da equipe" marca o que não está nos do
 | RN-CA-03 | Proposta só é excluída em elaboração ou recusada. Proposta encerrada não é alterada. | UC08 |
 | RN-CA-04 | Critérios são mantidos só por **Gestor da qualidade** ou **RT**. Precisam de limite numérico ou de texto do critério. Critério usado em avaliação não pode ser excluído. | Diagrama de casos de uso (UC05: Gestor da Qualidade) |
 
-## Análise histórica (RN-HI) — parâmetros em `.env`
+## Análise histórica (RN-HI) — parâmetros na tabela `ist.parametro` (`database/07_api_nucleo.sql`)
 
 | Código | Regra | Parâmetro padrão | Fonte |
 |---|---|---|---|
