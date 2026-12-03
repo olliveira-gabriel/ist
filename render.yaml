@@ -6,6 +6,8 @@ services:
     name: ist-ambiental-api
     runtime: node
     plan: free
+    # Mesma região do banco no Supabase (East US / North Virginia): cada consulta fica rápida.
+    region: virginia
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /api/saude

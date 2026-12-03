@@ -69,7 +69,10 @@ O sistema publicado tem três partes:
 O front no GitHub Pages é só HTML, CSS e JavaScript. Quem acessa o banco e aplica as regras (avaliação, parecer, permissões) é a API, que precisa de um servidor Node. Por isso ela fica no Render.
 
 **1. Supabase (banco)**
-1. Crie um projeto em [supabase.com](https://supabase.com) e anote a senha do banco.
+1. Crie um projeto em [supabase.com](https://supabase.com):
+   - **Região:** East US (North Virginia), a mesma da API no Render.
+   - **Senha do banco:** anote. Prefira só letras e números, assim ela não precisa ser codificada na URL.
+   - **Data access:** desmarque **Enable Data API**. O sistema não usa essa API, porque tudo passa pela API no Render. Se deixar ligada, mantenha "Grant API access to new tables automatically" desmarcado.
 2. Clique em **Connect** e copie a URI da opção **Session pooler** (porta 5432). Ela funciona em redes só IPv4, como a do Render.
 3. Troque `[YOUR-PASSWORD]` pela senha do banco. Caracteres especiais vão codificados (ex.: `@` → `%40`).
 4. Não é preciso rodar SQL. Na primeira inicialização, a API cria as tabelas e carrega os dados de referência e de demonstração.
